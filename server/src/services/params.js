@@ -1,7 +1,7 @@
 const { query } = require('../db');
 
 const DEFAUTS = {
-  NOM_MAISON: 'CHIDE’S COUTURE',
+  NOM_MAISON: 'Afia’s Creation',
   ADRESSE_ATELIER: 'Kégué, sur la voie de Kpatcha, Lomé',
   HORAIRES_ATELIER: 'Lundi au samedi, 09h – 21h',
   TELEPHONE_MAISON: '+228 00 00 00 00',

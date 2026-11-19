@@ -24,7 +24,7 @@ export default function Parametres() {
   };
   return (
     <form onSubmit={enregistrer} className="max-w-2xl">
-      <EnTete titre="Paramètres" sousTitre="Informations de CHIDE’S COUTURE utilisées dans les e-mails, SMS et PDF" />
+      <EnTete titre="Paramètres" sousTitre="Informations d’Afia’s Creation utilisées dans les e-mails, SMS et PDF" />
       <div className="carte space-y-4 p-5">
         {CHAMPS.map(([k, l]) => <Champ key={k} label={l} id={k}><input id={k} className="champ" value={f[k] ?? ''} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></Champ>)}
         <Erreur erreur={err} />

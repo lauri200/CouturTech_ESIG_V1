@@ -8,7 +8,7 @@ const { prochainNumero } = require('../src/services/numero');
 const MDP_DEMO = 'Demo2026!';
 
 const UTILISATEURS = [
-  ['COUTURE', 'CHIDE’S', 'gerant@couturtech.tg', '+228 90 00 00 01', 'GERANT'],
+  ['Creation', 'Afia’s', 'gerant@couturtech.tg', '+228 90 00 00 01', 'GERANT'],
   ['Tailleur', 'Kossi', 'tailleur@couturtech.tg', '+228 90 00 00 02', 'TAILLEUR'],
   ['Tailleur', 'Akouvi', 'tailleur2@couturtech.tg', '+228 90 00 00 03', 'TAILLEUR'],
   ['Livreur', 'Yao', 'livreur@couturtech.tg', '+228 90 00 00 04', 'LIVREUR'],
