@@ -27,7 +27,12 @@ export default function GestionTissus() {
       setMv(null); toast('Stock mis à jour.'); recharger();
     } catch (e) { setErr(e); }
   };
-  const voirHist = async (t) => setHist({ t, items: await api(`/tissus/${t.id}/mouvements`) });
+  const voirHist = async (t) => {
+    try {
+      const items = await api(`/tissus/${t.id}/mouvements`);
+      setHist({ t, items });
+    } catch (e) { setErr(e); }
+  };
   if (erreur) return <Erreur erreur={erreur} onRetry={recharger} />;
   return (
     <>
@@ -88,8 +93,12 @@ export default function GestionTissus() {
         )}
       </Modal>
       <Modal ouvert={Boolean(hist)} titre={`Mouvements : ${hist?.t.nom || ''}`} onFermer={() => setHist(null)} large>
-        <div className="overflow-x-auto"><table className="tableau"><thead><tr><th>Date</th><th>Type</th><th>Mètres</th><th>Motif</th></tr></thead>
-          <tbody>{hist?.items.map((m) => <tr key={m.id}><td className="whitespace-nowrap">{date(m.created_at, true)}</td><td>{m.type}</td><td className={m.metres < 0 ? 'text-red-700' : 'text-emerald-700'}>{m.metres > 0 ? '+' : ''}{m.metres}</td><td>{m.motif}</td></tr>)}</tbody></table></div>
+        {hist?.items.length === 0 ? (
+          <p className="text-sm text-nuit/60 text-center py-4">Aucun mouvement enregistré pour ce tissu.</p>
+        ) : (
+          <div className="overflow-x-auto"><table className="tableau"><thead><tr><th>Date</th><th>Type</th><th>Mètres</th><th>Motif</th><th>Auteur</th></tr></thead>
+            <tbody>{hist?.items.map((m) => <tr key={m.id}><td className="whitespace-nowrap">{date(m.created_at, true)}</td><td>{m.type}</td><td className={m.metres < 0 ? 'text-red-700' : 'text-emerald-700'}>{m.metres > 0 ? '+' : ''}{m.metres}</td><td>{m.motif}</td><td className="text-sm text-nuit/60">{m.auteur || '—'}</td></tr>)}</tbody></table></div>
+        )}
       </Modal>
     </>
   );
