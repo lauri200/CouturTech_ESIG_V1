@@ -26,7 +26,18 @@ export default function Tache() {
   return (
     <div className="max-w-4xl">
       <Link to="/tailleur" className="btn-lien">← Mes tâches</Link>
-      <div className="mt-3 flex flex-wrap items-center gap-3"><h1 className="text-2xl font-bold">{c.numero}</h1><Badge statut={c.statut} />{c.en_retard && <Retard />}</div>
+      <div className="mt-3 flex flex-wrap items-center gap-3"><h1 className="text-2xl font-bold">{c.numero}</h1><Badge statut={c.statut} />{c.motif_retouche && <span className="rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-bold text-orange-800">RETOUCHE · 1 JOUR MAX</span>}{c.en_retard && <Retard />}</div>
+      {c.motif_retouche && (
+        <div className="mt-4 rounded-xl border border-orange-200 bg-orange-50 p-4 text-orange-950" role="status">
+          <p className="font-semibold text-orange-900">Retouche demandée par le client (à traiter en 1 jour max)</p>
+          <p className="mt-1 text-sm">{c.motif_retouche}</p>
+          {c.photo_retouche_url && (
+            <a href={c.photo_retouche_url} target="_blank" rel="noreferrer" className="mt-2 inline-block">
+              <img src={c.photo_retouche_url} alt="Photo de retouche" className="h-24 w-24 rounded-lg border border-orange-200 object-cover" />
+            </a>
+          )}
+        </div>
+      )}
       <div className={`mt-4 rounded-xl p-4 ${c.en_retard ? 'bg-red-700 text-white' : 'bg-nuit text-white'}`}>
         <p className="text-sm uppercase tracking-wide text-white/70">Deadline</p>
         <p className="font-titre text-3xl font-bold">{date(c.deadline)}</p>

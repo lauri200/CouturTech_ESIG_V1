@@ -19,8 +19,9 @@ const MODELES = {
   N12: { sujet: 'CouturTech – Stock bas', texte: 'Stock bas : {tissu} – {stock} m restants (seuil {seuil} m).' },
   N13: { sujet: 'CouturTech – Commande {numero} annulée', texte: 'La commande {numero} a été annulée. Motif : {motif}.' },
   N14: { sujet: 'CouturTech – Livraison de votre commande {numero}', texte: 'CouturTech : votre commande {numero} vous sera livrée le {date} entre {creneau}.' },
-  N15: { sujet: 'CouturTech – Retouche demandée ({numero})', texte: 'Retouche demandée sur la commande {numero} : {motif}. Planifiez la récupération de la tenue.' },
+  N15: { sujet: 'CouturTech – Retouche demandée ({numero})', texte: 'Retouche demandée sur la commande {numero} : {motif}. Traitement prioritaire sous {delai} jour max après réception.' },
   N16: { sujet: 'CouturTech – Récupération pour retouche', texte: 'CouturTech : un livreur récupère votre tenue {numero} pour retouche le {date} entre {creneau}.' },
+  N17: { sujet: 'CouturTech – Retouche à traiter ({numero})', texte: 'La tenue {numero} est revenue à l’atelier pour retouche ({motif}). À finaliser sous {delai} jour max (deadline : {deadline}).' },
 };
 
 const remplir = (gabarit, vars) => gabarit.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));

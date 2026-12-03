@@ -21,6 +21,7 @@ router.put('/parametres', authenticate, requireRole('GERANT'), async (req, res) 
   if (d.D_ALERTE_HEURES !== undefined && !(Number(d.D_ALERTE_HEURES) >= 0)) throw badRequest('Délai d’alerte invalide.');
   if (d.FRAIS_LIVRAISON !== undefined && !(Number(d.FRAIS_LIVRAISON) >= 0)) throw badRequest('Frais de livraison invalides.');
   if (d.DELAI_RETOUCHE_JOURS !== undefined && !(Number(d.DELAI_RETOUCHE_JOURS) >= 1)) throw badRequest('Délai de retouche invalide.');
+  if (d.DELAI_TRAITEMENT_RETOUCHE_JOURS !== undefined && !(Number(d.DELAI_TRAITEMENT_RETOUCHE_JOURS) >= 1)) throw badRequest('Délai de traitement d’une retouche invalide.');
   if (d.FRAIS_COLLECTE !== undefined && !(Number(d.FRAIS_COLLECTE) >= 0)) throw badRequest('Frais de collecte invalides.');
   if (d.ACOMPTE_POURCENT !== undefined && !(Number(d.ACOMPTE_POURCENT) >= 0 && Number(d.ACOMPTE_POURCENT) <= 100)) throw badRequest('Pourcentage d’acompte invalide (0 à 100).');
   if (d.GRILLE_TAILLES !== undefined) {
@@ -99,7 +100,13 @@ router.get('/notifications', authenticate, async (req, res) => {
     `SELECT n.id, n.code, n.sujet, n.contenu, n.lue, n.created_at, n.commande_id, c.numero
      FROM notification n LEFT JOIN commande c ON c.id = n.commande_id
      WHERE n.utilisateur_id = $1 AND n.canal = 'INAPP' ORDER BY n.created_at DESC, n.id DESC LIMIT 50`, [req.user.id]);
-  res.json({ items: rows, non_lues: rows.filter((r) => !r.lue).length });
+  let retouches_actives = 0;
+  if (req.user.role === 'GERANT') {
+    retouches_actives = (await query("SELECT count(*)::int AS n FROM commande WHERE motif_retouche IS NOT NULL AND statut IN ('RETOUCHE_DEMANDEE','EN_CONFECTION')")).rows[0].n;
+  } else if (req.user.role === 'TAILLEUR') {
+    retouches_actives = (await query("SELECT count(*)::int AS n FROM commande WHERE tailleur_id = $1 AND motif_retouche IS NOT NULL AND statut IN ('RETOUCHE_DEMANDEE','EN_CONFECTION')", [req.user.id])).rows[0].n;
+  }
+  res.json({ items: rows, non_lues: rows.filter((r) => !r.lue).length, retouches_actives });
 });
 router.patch('/notifications/lire', authenticate, async (req, res) => {
   await query("UPDATE notification SET lue = TRUE WHERE utilisateur_id = $1 AND canal = 'INAPP' AND NOT lue", [req.user.id]);
@@ -121,7 +128,7 @@ router.get('/dashboard', authenticate, requireRole('GERANT'), async (_req, res) 
   const k = (await query(`SELECT
       count(*) FILTER (WHERE statut = ANY($1))::int AS en_cours,
       count(*) FILTER (WHERE statut IN ('PRETE', 'EN_LIVRAISON'))::int AS pretes,
-      count(*) FILTER (WHERE statut = 'RETOUCHE_DEMANDEE')::int AS retouches,
+      count(*) FILTER (WHERE statut = 'RETOUCHE_DEMANDEE' OR (statut = 'EN_CONFECTION' AND motif_retouche IS NOT NULL))::int AS retouches,
       count(*) FILTER (WHERE deadline < CURRENT_DATE AND statut IN ('ATTRIBUEE','EN_CONFECTION'))::int AS en_retard,
       count(*) FILTER (WHERE statut IN ('ATTRIBUEE','EN_CONFECTION') AND deadline BETWEEN CURRENT_DATE AND CURRENT_DATE + 2)::int AS deadline_proche,
       count(*) FILTER (WHERE statut = 'EN_ATTENTE_COLLECTE')::int AS collectes_attente,

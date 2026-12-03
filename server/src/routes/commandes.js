@@ -193,6 +193,7 @@ router.get('/', requireRole('CLIENT', 'GERANT', 'TAILLEUR'), async (req, res) =>
   if (req.user.role === 'CLIENT') add('c.client_id = ?', req.user.id);
   if (req.user.role === 'TAILLEUR') add('c.tailleur_id = ?', req.user.id);
   if (req.query.statut) add('c.statut = ANY(?)', String(req.query.statut).split(','));
+  if (req.query.retouche === '1') where.push('c.motif_retouche IS NOT NULL');
   if (req.user.role === 'GERANT') {
     if (req.query.tailleur_id) add('c.tailleur_id = ?', Number(req.query.tailleur_id));
     if (req.query.q) add("(c.numero ILIKE ? OR (cl.prenom || ' ' || cl.nom) ILIKE ? OR m.nom ILIKE ?)", `%${req.query.q}%`);
@@ -255,7 +256,10 @@ router.post('/:id/retouche', requireRole('CLIENT'), async (req, res) => {
     return chargerCommande(c.id, db);
   });
   const gerants = await getGerants();
-  await notifier('N15', gerants.map((g) => ({ user: g, canaux: ['EMAIL', 'INAPP'] })), { numero: cmd.numero, motif: d.motif }, cmd.id);
+  const delaiTraitement = Number(params.DELAI_TRAITEMENT_RETOUCHE_JOURS) || 1;
+  const destRetouche = [...gerants.map((g) => ({ user: g, canaux: ['EMAIL', 'INAPP'] }))];
+  if (cmd.tailleur_id) destRetouche.push({ user: await getUser(cmd.tailleur_id), canaux: ['INAPP', 'SMS'] });
+  await notifier('N15', destRetouche, { numero: cmd.numero, motif: d.motif, delai: delaiTraitement }, cmd.id);
   res.json(cmd);
 });
 

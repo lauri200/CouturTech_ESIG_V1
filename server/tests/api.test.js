@@ -129,13 +129,16 @@ describe('Parcours tissu maison', () => {
     expect((await request(app).get(`/api/commandes/${cmd.id}`).set(as('client'))).body.statut).toBe('LIVREE');
     expect((await request(app).get(`/api/commandes/${cmd.id}/facture.pdf`).set(as('client'))).status).toBe(200);
   });
-  test('retouche à distance : demande client → récupération → atelier → nouvelle livraison', async () => {
+  test('retouche à distance : demande client → notif gérant + tailleur → récupération → délai 1j + N17 → nouvelle livraison', async () => {
     expect((await request(app).post(`/api/commandes/${cmd.id}/retouche`).set(as('client2')).send({ motif: 'Manches trop longues' })).status).toBe(403);
     expect((await request(app).post(`/api/commandes/${cmd.id}/retouche`).set(as('client')).send({ motif: 'ab' })).status).toBe(422);
     const r = await request(app).post(`/api/commandes/${cmd.id}/retouche`).set(as('client')).send({ motif: 'Manches trop longues de 2 cm' });
     expect(r.status).toBe(200);
     expect(r.body.statut).toBe('RETOUCHE_DEMANDEE');
-    expect((await pool.query("SELECT 1 FROM notification WHERE commande_id = $1 AND code = 'N15'", [cmd.id])).rowCount).toBeGreaterThan(0);
+    expect((await pool.query("SELECT 1 FROM notification WHERE commande_id = $1 AND code = 'N15' AND utilisateur_id = 1", [cmd.id])).rowCount).toBeGreaterThan(0);
+    expect((await pool.query("SELECT 1 FROM notification WHERE commande_id = $1 AND code = 'N15' AND utilisateur_id = 2", [cmd.id])).rowCount).toBeGreaterThan(0);
+    expect((await request(app).get('/api/commandes?retouche=1').set(as('tailleur'))).body.some((x) => x.id === cmd.id)).toBe(true);
+    expect((await request(app).get('/api/notifications').set(as('tailleur'))).body.retouches_actives).toBeGreaterThan(0);
     const d = (await request(app).get(`/api/commandes/${cmd.id}`).set(as('gerant'))).body;
     const ret = d.missions.find((m) => m.type === 'RETOUCHE');
     expect((await request(app).patch(`/api/collectes/${ret.id}/planifier`).set(as('gerant')).send({ livreur_id: 4, date_prevue: dans(1), creneau: '14h-16h' })).status).toBe(200);
@@ -144,6 +147,8 @@ describe('Parcours tissu maison', () => {
     const t = (await request(app).get(`/api/commandes/${cmd.id}`).set(as('tailleur'))).body;
     expect(t.statut).toBe('EN_CONFECTION');
     expect(t.notes_retouches).toBe('Manches trop longues de 2 cm');
+    expect(String(t.deadline).slice(0, 10)).toBe(dans(1));
+    expect((await pool.query("SELECT 1 FROM notification WHERE commande_id = $1 AND code = 'N17' AND utilisateur_id = 2", [cmd.id])).rowCount).toBeGreaterThan(0);
     expect((await request(app).patch(`/api/commandes/${cmd.id}/statut`).set(as('tailleur')).send({ statut: 'PRETE' })).status).toBe(200);
     const d2 = (await request(app).get(`/api/commandes/${cmd.id}`).set(as('gerant'))).body;
     expect(d2.missions.filter((m) => m.type === 'LIVRAISON' && m.statut === 'A_PLANIFIER')).toHaveLength(1);

@@ -47,6 +47,7 @@ export default function SuiviCommande() {
     try { setPhoto((await televerserImage(file)).url); } catch (ex) { setErr(ex); }
   };
   const delaiRetouche = Number(params.data?.DELAI_RETOUCHE_JOURS) || 7;
+  const delaiTraitementRetouche = Number(params.data?.DELAI_TRAITEMENT_RETOUCHE_JOURS) || 1;
   const telecharger = (type) => ouvrirPdf(`/commandes/${c.id}/${type}.pdf`).catch((e) => toast(e.message, 'erreur'));
   return (
     <div className="conteneur max-w-5xl py-8">
@@ -86,7 +87,7 @@ export default function SuiviCommande() {
       {c.statut === 'LIVREE' && (
         <div className="mt-4 rounded-xl border border-nuit/10 bg-white p-5">
           <p className="font-titre text-xl font-semibold">Votre tenue a été livrée.</p>
-          <p className="mt-1 text-sm text-nuit/70">Un ajustement est nécessaire ? Demandez une retouche sous {delaiRetouche} jours : notre livreur vient récupérer la tenue chez vous, sans déplacement.</p>
+          <p className="mt-1 text-sm text-nuit/70">Un ajustement est nécessaire ? Demandez une retouche sous {delaiRetouche} jours : notre livreur vient récupérer la tenue chez vous, et la retouche est traitée sous {delaiTraitementRetouche} jour maximum après réception à l’atelier.</p>
           <button type="button" className="btn-or mt-3" onClick={() => setRetouche(true)}>Demander une retouche</button>
         </div>
       )}

@@ -19,7 +19,9 @@ export default function TableauDeBord() {
         <Stat label="À attribuer" valeur={k.a_attribuer} />
         <Stat label="Collectes en attente" valeur={k.collectes_attente} />
         <Stat label="Prêtes / en livraison" valeur={k.pretes} />
-        <Stat label="Retouches demandées" valeur={k.retouches} />
+        <Link to="/gerant/retouches" className="block transition hover:opacity-90">
+          <Stat label="Retouches actives" valeur={k.retouches} accent={k.retouches > 0} aide="Délai max : 1 jour" />
+        </Link>
         <Stat label="Encaissé ce mois" valeur={fcfa(k.encaisse_mois)} />
         <Stat label="Reste à encaisser" valeur={fcfa(k.reste_a_encaisser)} />
         <Stat label="Ponctualité" valeur={ponct === null ? '—' : `${ponct} %`} aide="Commandes prêtes à la deadline" />

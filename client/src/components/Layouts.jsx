@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { api } from '../lib/api';
 import { ESPACES, ROLES } from '../lib/format';
 import Cloche from './Cloche';
 import { Spinner } from './ui';
@@ -124,6 +125,7 @@ const MENUS = {
     ['/gerant/commandes', 'Commandes', 'M6 2h9l5 5v15H6zM14 2v6h6'],
     ['/gerant/production', 'Production', 'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z'],
     ['/gerant/collectes', 'Collectes', 'M3 7h11v10H3zM14 10h4l3 3v4h-7M7 20a2 2 0 1 0 0-.01M17 20a2 2 0 1 0 0-.01'],
+    ['/gerant/retouches', 'Retouches', 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z'],
     ['/gerant/modeles', 'Modèles', 'M8 3l4 3 4-3 4 4-3 3v11H7V10L4 7z'],
     ['/gerant/tissus', 'Tissus et stock', 'M4 6h16M4 12h16M4 18h16'],
     ['/gerant/paiements', 'Paiements', 'M3 6h18v12H3zM3 10h18'],
@@ -134,6 +136,7 @@ const MENUS = {
   ],
   TAILLEUR: [
     ['/tailleur', 'Mes tâches', 'M9 11l3 3 8-8M4 4h10M4 12h4M4 20h16'],
+    ['/tailleur/retouches', 'Retouches', 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z'],
     ['/tailleur/profil', 'Mon profil', 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 8 0 0 1 16 0'],
   ],
   LIVREUR: [
@@ -145,19 +148,37 @@ const MENUS = {
 export function EspaceLayout({ role }) {
   const { user, deconnexion } = useAuth();
   const [menu, setMenu] = useState(false);
+  const [retouchesActives, setRetouchesActives] = useState(0);
+  const { pathname } = useLocation();
   const navigate = useNavigate();
   const items = MENUS[role];
   const base = ESPACES[role];
   const lienCommande = role === 'GERANT' ? (id) => `/gerant/commandes/${id}` : role === 'TAILLEUR' ? (id) => `/tailleur/taches/${id}` : null;
+
+  useEffect(() => {
+    if (!['GERANT', 'TAILLEUR'].includes(role)) return undefined;
+    let actif = true;
+    const charger = () => api('/notifications').then((d) => actif && setRetouchesActives(d?.retouches_actives || 0)).catch(() => {});
+    charger();
+    const t = setInterval(charger, 60000);
+    return () => { actif = false; clearInterval(t); };
+  }, [role, pathname]);
+
   const nav = (
     <nav className="flex flex-col gap-1" aria-label="Menu de l’espace">
-      {items.map(([to, l, d]) => (
-        <NavLink key={to} to={to} end={to === base} onClick={() => setMenu(false)}
-          className={({ isActive }) => `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium ${isActive ? 'bg-white/10 text-white' : 'text-white/70 hover:bg-white/5 hover:text-white'}`}>
-          <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
-          {l}
-        </NavLink>
-      ))}
+      {items.map(([to, l, d]) => {
+        const bulle = to.endsWith('/retouches') && retouchesActives > 0;
+        return (
+          <NavLink key={to} to={to} end={to === base} onClick={() => setMenu(false)}
+            className={({ isActive }) => `flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-sm font-medium ${isActive ? 'bg-white/10 text-white' : 'text-white/70 hover:bg-white/5 hover:text-white'}`}>
+            <span className="flex items-center gap-3">
+              <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+              {l}
+            </span>
+            {bulle && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-orange-500 px-1.5 text-[11px] font-bold text-white">{retouchesActives}</span>}
+          </NavLink>
+        );
+      })}
     </nav>
   );
   return (

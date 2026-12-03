@@ -21,6 +21,7 @@ const GCommandes = lazy(() => import('./pages/gerant/Commandes'));
 const GCommande = lazy(() => import('./pages/gerant/CommandeDetail'));
 const Production = lazy(() => import('./pages/gerant/Production'));
 const GCollectes = lazy(() => import('./pages/gerant/Collectes'));
+const GRetouches = lazy(() => import('./pages/gerant/Retouches'));
 const GModeles = lazy(() => import('./pages/gerant/GestionModeles'));
 const GTissus = lazy(() => import('./pages/gerant/GestionTissus'));
 const Paiements = lazy(() => import('./pages/gerant/Paiements'));
@@ -30,6 +31,7 @@ const Journal = lazy(() => import('./pages/gerant/Journal'));
 const Parametres = lazy(() => import('./pages/gerant/Parametres'));
 const Taches = lazy(() => import('./pages/tailleur/Taches'));
 const Tache = lazy(() => import('./pages/tailleur/Tache'));
+const TRetouches = lazy(() => import('./pages/tailleur/Retouches'));
 const LCollectes = lazy(() => import('./pages/livreur/MesCollectes'));
 const LCollecte = lazy(() => import('./pages/livreur/Collecte'));
 
@@ -61,6 +63,7 @@ export default function App() {
           <Route path="commandes/:id" element={<GCommande />} />
           <Route path="production" element={<Production />} />
           <Route path="collectes" element={<GCollectes />} />
+          <Route path="retouches" element={<GRetouches />} />
           <Route path="modeles" element={<GModeles />} />
           <Route path="tissus" element={<GTissus />} />
           <Route path="paiements" element={<Paiements />} />
@@ -72,6 +75,7 @@ export default function App() {
         <Route path="tailleur" element={<Protege roles={['TAILLEUR']}><EspaceLayout role="TAILLEUR" /></Protege>}>
           <Route index element={<Taches />} />
           <Route path="taches/:id" element={<Tache />} />
+          <Route path="retouches" element={<TRetouches />} />
           <Route path="profil" element={<Profil />} />
         </Route>
         <Route path="livreur" element={<Protege roles={['LIVREUR']}><EspaceLayout role="LIVREUR" /></Protege>}>

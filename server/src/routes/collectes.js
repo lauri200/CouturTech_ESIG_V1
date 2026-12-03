@@ -3,7 +3,7 @@ const { z } = require('zod');
 const { query, tx } = require('../db');
 const { authenticate, requireRole } = require('../middleware/auth');
 const { parse, notFound, forbidden, conflict, badRequest } = require('../utils/errors');
-const { frDate, todayISO } = require('../utils/dates');
+const { frDate, todayISO, addDays } = require('../utils/dates');
 const { notifier, getGerants, getUser } = require('../services/notifications');
 const { chargerCommande, changerStatut, creerDocument } = require('./commandes');
 const { fcfa } = require('../utils/dates');
@@ -105,7 +105,13 @@ router.patch('/:id/statut', async (req, res) => {
     await db.query(`UPDATE collecte SET statut = $2, ${set} WHERE id = $1`, d.statut === 'ECHOUEE' ? [c.id, d.statut, d.motif] : [c.id, d.statut]);
     const cmd = await chargerCommande(c.commande_id, db, true);
     if (c.type === 'TISSU' && d.statut === 'REMISE_ATELIER') await changerStatut(db, cmd, 'TISSU_RECU', req.user.id, 'Tissu remis à l’atelier');
-    if (c.type === 'RETOUCHE' && d.statut === 'REMISE_ATELIER') await changerStatut(db, cmd, 'EN_CONFECTION', req.user.id, 'Tenue remise à l’atelier pour retouche');
+    let retoucheDeadline = null;
+    if (c.type === 'RETOUCHE' && d.statut === 'REMISE_ATELIER') {
+      const delaiRetouche = Number((await getParams(db)).DELAI_TRAITEMENT_RETOUCHE_JOURS) || 1;
+      retoucheDeadline = addDays(todayISO(), delaiRetouche);
+      await db.query('UPDATE commande SET deadline = $2, alerte_delai_envoyee = FALSE, retard_notifie = FALSE WHERE id = $1', [cmd.id, retoucheDeadline]);
+      await changerStatut(db, cmd, 'EN_CONFECTION', req.user.id, `Tenue remise à l’atelier pour retouche (délai max : ${delaiRetouche} jour${delaiRetouche > 1 ? 's' : ''})`);
+    }
     if (c.type === 'LIVRAISON' && d.statut === 'COLLECTEE') {
       await changerStatut(db, cmd, 'LIVREE', req.user.id, 'Tenue remise au client');
       await creerDocument(db, cmd, 'FACTURE');
@@ -125,6 +131,13 @@ router.patch('/:id/statut', async (req, res) => {
   if (co.type === 'TISSU' && d.statut === 'REMISE_ATELIER') {
     const cmd = await chargerCommande(co.commande_id);
     await notifier('N03', [{ user: client, canaux: ['EMAIL', 'INAPP'] }, ...gerants.map((g) => ({ user: g, canaux: ['INAPP'] }))], { numero: co.numero, date: frDate(cmd.date_remise_prevue) }, co.commande_id);
+  }
+  if (co.type === 'RETOUCHE' && d.statut === 'REMISE_ATELIER') {
+    const cmd = await chargerCommande(co.commande_id);
+    const delaiRetouche = Number((await getParams()).DELAI_TRAITEMENT_RETOUCHE_JOURS) || 1;
+    const dest = gerants.map((g) => ({ user: g, canaux: ['INAPP'] }));
+    if (cmd.tailleur_id) dest.push({ user: await getUser(cmd.tailleur_id), canaux: ['INAPP', 'SMS'] });
+    await notifier('N17', dest, { numero: co.numero, motif: cmd.motif_retouche || 'ajustement demandé', delai: delaiRetouche, deadline: frDate(cmd.deadline) }, co.commande_id);
   }
   res.json(vue(co, req.user));
 });
