@@ -41,8 +41,7 @@ export default function RetouchesGerant() {
           </button>
         ))}
       </div>
-      <Erreur erreur={erreur} onRetry={recharger} />
-      {!data ? <Spinner /> : liste.length === 0 ? (
+      {erreur ? <Erreur erreur={erreur} onRetry={recharger} /> : !data ? <Spinner /> : liste.length === 0 ? (
         <Vide titre={onglet === 'actives' ? 'Aucune retouche en cours' : 'Aucune retouche terminée'} texte="Les demandes de retouche envoyées par les clients apparaissent ici." />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">

@@ -41,8 +41,7 @@ export default function RetouchesTailleur() {
           </button>
         ))}
       </div>
-      <Erreur erreur={erreur} onRetry={recharger} />
-      {!data ? <Spinner /> : liste.length === 0 ? (
+      {erreur ? <Erreur erreur={erreur} onRetry={recharger} /> : !data ? <Spinner /> : liste.length === 0 ? (
         <Vide titre={onglet === 'actives' ? 'Aucune retouche en attente' : 'Aucune retouche terminée'} texte="Les demandes de retouche sur vos tenues apparaissent ici immédiatement." />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
